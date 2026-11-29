@@ -16,6 +16,15 @@ GoPro (USB webcam) ──► gopro_detect.py ──► /video_feed (video with b
 3. Run the cells top to bottom. You'll need your Roboflow API key and the dataset version number.
 4. The last cell downloads `best.pt`. Put it in this `detection` folder.
 
+### Or train on your own PC
+Download the dataset from Roboflow in **YOLOv8** format, extract it, then:
+```
+pip install -r requirements.txt
+python train_local.py --data "C:\path\to\extracted\dataset"
+```
+This uses your NVIDIA GPU if you have one and the CPU otherwise. On a CPU, try `--epochs 30` first.
+When it finishes, `best.pt` is copied into this folder and precision, recall and mAP are printed.
+
 ## 2. Run detection on the PC
 ```
 pip install -r requirements.txt

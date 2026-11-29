@@ -897,6 +897,113 @@
   ]
  },
  {
+  "id": "grdsgn0000fail01",
+  "type": "ui-group",
+  "name": "AI Failure Detection",
+  "page": "c8e24061b97dcfae",
+  "width": "12",
+  "height": "1",
+  "order": 0,
+  "showTitle": true,
+  "className": "",
+  "visible": "true",
+  "disabled": "false",
+  "groupType": "default"
+ },
+ {
+  "id": "fdet00mqttin0001",
+  "type": "mqtt in",
+  "z": "9fc16b2558499c26",
+  "name": "Spaghetti detector",
+  "topic": "ainaa/ender3/failure",
+  "qos": "0",
+  "datatype": "json",
+  "broker": "d281646f3a4b1aa7",
+  "nl": false,
+  "rap": true,
+  "rh": 0,
+  "inputs": 0,
+  "x": 150,
+  "y": 780,
+  "wires": [
+   [
+    "fdet00banner0001",
+    "fdet00change0001"
+   ]
+  ]
+ },
+ {
+  "id": "fdet00banner0001",
+  "type": "ui-template",
+  "z": "9fc16b2558499c26",
+  "group": "grdsgn0000fail01",
+  "page": "",
+  "ui": "",
+  "name": "Failure status banner",
+  "order": 1,
+  "width": "12",
+  "height": "0",
+  "head": "",
+  "format": "<template>\n  <div class=\"fd\" :class=\"level\">\n    <v-icon class=\"fd-icon\" size=\"42\">{{ icon }}</v-icon>\n    <div class=\"fd-main\">\n      <div class=\"fd-title\">{{ title }}</div>\n      <div class=\"fd-sub\">{{ subtitle }}</div>\n    </div>\n    <div class=\"fd-stats\" v-if=\"level !== 'offline'\">\n      <div class=\"fd-stat\"><span>Confidence</span><b>{{ (s.confidence * 100).toFixed(0) }}%</b></div>\n      <div class=\"fd-stat votes\">\n        <span>Detections (last {{ s.window }})</span>\n        <div class=\"bar\"><div class=\"fill\" :style=\"{ width: (100 * s.votes / (s.window || 1)) + '%' }\"></div></div>\n      </div>\n      <div class=\"fd-stat\"><span>Model</span><b>{{ s.infer_ms }} ms</b></div>\n    </div>\n  </div>\n</template>\n\n<script>\nexport default {\n  data() { return { s: { status: '', votes: 0, window: 10, confidence: 0, infer_ms: 0, camera: false, ts: '' }, last: 0, now: Date.now() } },\n  computed: {\n    level() {\n      if (!this.last || this.now - this.last > 10000 || !this.s.camera) return 'offline'\n      return this.s.failure ? 'fail' : (this.s.votes > 0 ? 'warn' : 'ok')\n    },\n    icon()  { return { ok: 'mdi-check-circle', warn: 'mdi-alert', fail: 'mdi-alert-octagon', offline: 'mdi-lan-disconnect' }[this.level] },\n    title() { return { ok: 'Print looks normal', warn: 'Possible spaghetti', fail: 'SPAGHETTI FAILURE DETECTED', offline: 'Detector offline' }[this.level] },\n    subtitle() {\n      if (this.level === 'offline') return 'Start gopro_detect.py on the camera PC'\n      return 'AI vision check · updated ' + (this.s.ts ? this.s.ts.replace('T', ' ') : '-')\n    }\n  },\n  watch: {\n    msg(m) { if (m && m.payload && typeof m.payload === 'object') { this.s = m.payload; this.last = Date.now() } }\n  },\n  mounted() { this.t = setInterval(() => { this.now = Date.now() }, 1000) },\n  beforeUnmount() { clearInterval(this.t) }\n}\n</script>\n\n<style scoped>\n.fd { display:flex; align-items:center; gap:18px; padding:14px 18px; border-radius:10px; border:1px solid #1e2a44;\n      background:#0b1324; flex-wrap:wrap; transition: background .3s, border-color .3s; }\n.fd-main { flex:1; min-width:200px; }\n.fd-title { font-size:20px; font-weight:700; color:#f1f5f9; letter-spacing:.01em; }\n.fd-sub { font-size:12px; color:#94a3b8; margin-top:2px; }\n.fd-stats { display:flex; gap:22px; flex-wrap:wrap; }\n.fd-stat { display:flex; flex-direction:column; gap:4px; min-width:90px; }\n.fd-stat span { font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:#64748b; }\n.fd-stat b { font-size:18px; color:#f1f5f9; font-variant-numeric: tabular-nums; }\n.votes { min-width:160px; }\n.bar { height:8px; background:#1e2a44; border-radius:4px; overflow:hidden; margin-top:6px; }\n.fill { height:100%; background:currentColor; transition: width .4s; }\n.ok   { border-left:5px solid #22c55e; } .ok .fd-icon, .ok .votes { color:#22c55e; }\n.warn { border-left:5px solid #f59e0b; } .warn .fd-icon, .warn .votes { color:#f59e0b; }\n.offline { border-left:5px solid #475569; } .offline .fd-icon { color:#64748b; }\n.fail { border-left:5px solid #ef4444; background:#3b0d12; border-color:#7f1d1d; animation: blink 1.2s infinite; }\n.fail .fd-icon, .fail .votes { color:#fca5a5; }\n@keyframes blink { 50% { background:#5b1219; } }\n</style>\n",
+  "storeOutMessages": true,
+  "passthru": false,
+  "resendOnRefresh": true,
+  "templateScope": "local",
+  "className": "",
+  "x": 420,
+  "y": 760,
+  "wires": [
+   []
+  ]
+ },
+ {
+  "id": "fdet00change0001",
+  "type": "function",
+  "z": "9fc16b2558499c26",
+  "name": "only when FAILURE starts",
+  "func": "const was = context.get('failure') || false;\nconst now = !!(msg.payload && msg.payload.failure);\ncontext.set('failure', now);\nif (now && !was) {\n    msg.payload = 'Spaghetti failure detected (confidence ' + Math.round(msg.payload.confidence * 100) + '%). Check the printer!';\n    return msg;\n}\nreturn null;",
+  "outputs": 1,
+  "timeout": 0,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "x": 420,
+  "y": 800,
+  "wires": [
+   [
+    "fdet00notify0001"
+   ]
+  ]
+ },
+ {
+  "id": "fdet00notify0001",
+  "type": "ui-notification",
+  "z": "9fc16b2558499c26",
+  "ui": "a8754de28dc2e6ee",
+  "position": "top right",
+  "colorDefault": false,
+  "color": "#dc2626",
+  "displayTime": "0",
+  "showCountdown": false,
+  "outputs": 1,
+  "allowDismiss": true,
+  "dismissText": "OK",
+  "allowConfirm": false,
+  "confirmText": "Confirm",
+  "showInput": false,
+  "inputType": "text",
+  "inputLabel": "",
+  "raw": false,
+  "className": "",
+  "name": "Failure popup",
+  "x": 660,
+  "y": 800,
+  "wires": [
+   []
+  ]
+ },
+ {
   "id": "rdsgn00sitecss001",
   "type": "ui-template",
   "z": "9fc16b2558499c26",
